@@ -12,7 +12,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Bundle
 import android.provider.AlarmClock
+import android.view.View
 import android.widget.RemoteViews
 
 /** Час (іде сам, TextClock), заряд телефона і заряд годинника в одному рядку. */
@@ -27,6 +29,8 @@ class TimeChargeWidget : AppWidgetProvider() {
         schedule(ctx)
         refresh(ctx)
     }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, o: Bundle) = render(ctx)
 
     override fun onDisabled(ctx: Context) {
         ctx.getSystemService(AlarmManager::class.java).cancel(tick(ctx))
@@ -61,13 +65,24 @@ class TimeChargeWidget : AppWidgetProvider() {
         fun render(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, TimeChargeWidget::class.java))
-            if (ids.isEmpty()) return
-            val v = RemoteViews(ctx.packageName, if (Store.clear(ctx)) R.layout.widget_clear else R.layout.widget)
+            for (id in ids) mgr.updateAppWidget(id, build(ctx, isLow(mgr, id)))
+        }
+
+        /** У портретній орієнтації висота віджета – MAX_HEIGHT. Якщо лаунчер її не повідомив, беремо низький вигляд. */
+        private fun isLow(mgr: AppWidgetManager, id: Int): Boolean =
+            mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) < 85
+
+        private fun build(ctx: Context, low: Boolean): RemoteViews {
+            val clear = Store.clear(ctx)
+            val v = RemoteViews(ctx.packageName, when {
+                low -> if (clear) R.layout.widget_low_clear else R.layout.widget_low
+                else -> if (clear) R.layout.widget_clear else R.layout.widget
+            })
 
             val phone = Charge.phone(ctx)
-            show(ctx, v, R.id.phone_ring, R.id.phone_pct, R.id.phone, R.string.phone, phone, false)
+            show(ctx, v, R.id.phone_ring, R.id.phone_pct, R.id.phone, R.string.phone, phone, false, if (low) R.id.phone_bolt else 0)
             val watch = Store.watch(ctx)
-            show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx))
+            show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx), if (low) R.id.watch_bolt else 0)
 
             v.setOnClickPendingIntent(R.id.clock_area, PendingIntent.getActivity(
                 ctx, 2, clockApp(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -76,7 +91,7 @@ class TimeChargeWidget : AppWidgetProvider() {
                 ctx, 3, Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setOnClickPendingIntent(R.id.watch, tick(ctx))
-            mgr.updateAppWidget(ids, v)
+            return v
         }
 
         /** Системний застосунок «Годинник»; якщо його не знайдено – екран будильників. */
@@ -88,7 +103,7 @@ class TimeChargeWidget : AppWidgetProvider() {
             return app?.let { pm.getLaunchIntentForPackage(it.packageName) } ?: alarms
         }
 
-        private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean) {
+        private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean, bolt: Int) {
             val color = when {
                 c == null || stale -> GREY
                 c.charging -> GREEN
@@ -99,7 +114,9 @@ class TimeChargeWidget : AppWidgetProvider() {
             v.setImageViewBitmap(ring, ring(c?.level ?: 0, color))
             val label = if (c == null) "–" else "${c.level}%"
             v.setTextViewText(text, label)
-            v.setTextViewCompoundDrawablesRelative(text, if (c?.charging == true && !stale) R.drawable.ic_bolt else 0, 0, 0, 0)
+            val charging = c?.charging == true && !stale
+            if (bolt != 0) v.setViewVisibility(bolt, if (charging) View.VISIBLE else View.GONE)
+            else v.setTextViewCompoundDrawablesRelative(text, if (charging) R.drawable.ic_bolt else 0, 0, 0, 0)
             var say = ctx.getString(name) + " " + label
             if (stale) say += ", " + ctx.getString(R.string.stale)
             v.setContentDescription(box, say)
