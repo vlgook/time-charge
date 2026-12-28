@@ -24,6 +24,7 @@
             android:autoSizeMinTextSize="20sp"
             android:autoSizeTextType="uniform"
             android:fontFamily="sans-serif"
+            android:textStyle="bold"
             android:format12Hour="h:mm"
             android:format24Hour="HH:mm"
             android:gravity="start|center_vertical"
