@@ -8,4 +8,5 @@
     <string name="no_phone">phone not connected</string>
     <string name="no_answer">phone does not answer</string>
     <string name="hint">tap to refresh</string>
+    <string name="tile_desc">Phone and watch charge</string>
 </resources>

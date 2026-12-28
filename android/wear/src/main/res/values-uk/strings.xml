@@ -8,4 +8,5 @@
     <string name="no_phone">телефон не підключено</string>
     <string name="no_answer">телефон не відповідає</string>
     <string name="hint">торкнись, щоб оновити</string>
+    <string name="tile_desc">Заряд телефона й годинника</string>
 </resources>

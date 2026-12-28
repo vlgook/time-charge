@@ -22,13 +22,12 @@ class MainActivity : Activity() {
     private val silent = Runnable { fail(R.string.no_answer) }
 
     private val listener = MessageClient.OnMessageReceivedListener { e ->
-        if (e.path != PHONE) return@OnMessageReceivedListener
-        val parts = String(e.data, Charsets.UTF_8).split("|")
-        val level = parts[0].toIntOrNull() ?: return@OnMessageReceivedListener
-        if (level !in 0..100) return@OnMessageReceivedListener
+        if (e.path != PhoneLink.PHONE) return@OnMessageReceivedListener
+        val level = PhoneLink.parse(e.data) ?: return@OnMessageReceivedListener
+        PhoneLink.save(this, level)
         ui.post {
             ui.removeCallbacks(silent)
-            view.phone = RingsView.Level(level, parts.getOrNull(1) == "1")
+            view.phone = level
             view.status = getString(R.string.updated) + " " + DateFormat.getTimeFormat(this).format(Date())
             view.show()
         }
@@ -39,7 +38,7 @@ class MainActivity : Activity() {
         view = RingsView(this)
         view.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            ask()
+            if (view.onWatchRing) BatteryActivity.open(this) else ask()
         }
         setContentView(view)
     }
@@ -73,17 +72,12 @@ class MainActivity : Activity() {
             val found = try {
                 val nodes = Tasks.await(Wearable.getNodeClient(app).connectedNodes, 5, TimeUnit.SECONDS)
                 for (n in nodes) {
-                    Tasks.await(Wearable.getMessageClient(app).sendMessage(n.id, ASK_PHONE, ByteArray(0)), 5, TimeUnit.SECONDS)
+                    Tasks.await(Wearable.getMessageClient(app).sendMessage(n.id, PhoneLink.ASK_PHONE, ByteArray(0)), 5, TimeUnit.SECONDS)
                     AskService.send(app, n.id)
                 }
                 nodes.isNotEmpty()
             } catch (e: Exception) { true } // про мовчання повідомить таймер
             if (!found) ui.post { ui.removeCallbacks(silent); fail(R.string.no_phone) }
         }.start()
-    }
-
-    private companion object {
-        const val ASK_PHONE = "/charge/phone-ask"
-        const val PHONE = "/charge/phone-level"
     }
 }

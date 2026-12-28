@@ -1,12 +1,15 @@
 package io.github.vlgook.timecharge.wear
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
+import android.view.MotionEvent
 import android.view.View
+import kotlin.math.hypot
 
 /** Два кільця: заряд телефона й годинника. Розміри – частки екрана, тож пасує будь-якому круглому годиннику. */
 class RingsView(ctx: Context) : View(ctx) {
@@ -23,6 +26,17 @@ class RingsView(ctx: Context) : View(ctx) {
     private val bold = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val icons = intArrayOf(R.drawable.ic_phone_s, R.drawable.ic_watch_s).map { ctx.getDrawable(it)!!.mutate() }
     private val bolt = ctx.getDrawable(R.drawable.ic_bolt)!!.mutate()
+
+    /** Чи припав останній дотик на кільце годинника. */
+    var onWatchRing = false
+        private set
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN)
+            onWatchRing = hypot(e.x - width * 0.71f, e.y - height * 0.44f) < width * 0.2f
+        return super.onTouchEvent(e)
+    }
 
     fun show() {
         contentDescription = context.getString(R.string.phone) + " " + label(phone) + ", " +
