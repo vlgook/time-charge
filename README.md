@@ -13,7 +13,7 @@
 
 На годинник APK можна поставити двома способами:
 
-- [WearLoad](https://wearload.github.io/), режим Classic: через Bluetooth, без Wi-Fi. Перевірено на OnePlus Watch 4.
+- [WearLoad](https://wearload.github.io/): перевірено на OnePlus Watch 4. За описом розробника, у режимі Classic передає файл через Bluetooth, без Wi-Fi.
 - Wear Installer 2: через ADB по Wi-Fi.
 
 Це сторонні застосунки. Після встановлення вимкніть на годиннику налагодження і дозвіл на невідомі застосунки.
