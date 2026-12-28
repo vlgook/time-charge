@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Time &amp; Charge</string>
-    <string name="sent">Sent to phone</string>
-    <string name="no_phone">Phone not connected</string>
+    <string name="phone">Phone</string>
+    <string name="watch">Watch</string>
+    <string name="asking">asking the phone</string>
+    <string name="updated">updated at</string>
+    <string name="no_phone">phone not connected</string>
+    <string name="no_answer">phone does not answer</string>
+    <string name="hint">tap to refresh</string>
 </resources>

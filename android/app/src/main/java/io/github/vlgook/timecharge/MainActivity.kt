@@ -5,7 +5,9 @@ import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +15,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.View
+import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
@@ -28,6 +31,12 @@ class MainActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         setContentView(R.layout.activity_main)
+        // темні значки рядка стану на світлій темі
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        if (Build.VERSION.SDK_INT >= 30 && !night) {
+            val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(bars, bars)
+        }
         findViewById<Button>(R.id.add).setOnClickListener {
             val m = AppWidgetManager.getInstance(this)
             if (m.isRequestPinAppWidgetSupported)

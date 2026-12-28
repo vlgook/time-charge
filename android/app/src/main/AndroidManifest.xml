@@ -38,11 +38,12 @@
 
         <service android:name=".RefreshJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- відповідь годинника зі зарядом -->
+        <!-- відповідь годинника зі зарядом і його запит про заряд телефона -->
         <service android:name=".WatchListener" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/charge/level" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/charge/phone-ask" />
             </intent-filter>
         </service>
     </application>

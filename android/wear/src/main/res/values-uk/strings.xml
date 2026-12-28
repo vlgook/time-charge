@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Час і заряд</string>
-    <string name="sent">Передано на телефон</string>
-    <string name="no_phone">Телефон не підключено</string>
+    <string name="phone">Телефон</string>
+    <string name="watch">Годинник</string>
+    <string name="asking">запитую телефон</string>
+    <string name="updated">оновлено о</string>
+    <string name="no_phone">телефон не підключено</string>
+    <string name="no_answer">телефон не відповідає</string>
+    <string name="hint">торкнись, щоб оновити</string>
 </resources>
