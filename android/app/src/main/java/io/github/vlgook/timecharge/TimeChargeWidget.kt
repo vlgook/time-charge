@@ -23,23 +23,27 @@ import android.widget.RemoteViews
 class TimeChargeWidget : AppWidgetProvider() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == ACTION_TICK) refresh(ctx) else super.onReceive(ctx, intent)
+        when (intent.action) {
+            ACTION_TICK -> { background(ctx); ask(ctx) }
+            ACTION_TAP -> { schedule(ctx); render(ctx); ask(ctx) }
+            else -> super.onReceive(ctx, intent)
+        }
     }
 
     // викликається також після перезавантаження телефона й оновлення застосунку
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        schedule(ctx)
-        refresh(ctx)
+        background(ctx)
+        ask(ctx)
     }
 
     override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, o: Bundle) = render(ctx)
 
     override fun onDisabled(ctx: Context) {
         ctx.getSystemService(AlarmManager::class.java).cancel(tick(ctx))
+        RefreshJob.cancel(ctx)
     }
 
-    private fun refresh(ctx: Context) {
-        render(ctx)
+    private fun ask(ctx: Context) {
         val pending = goAsync()
         Thread {
             try { WatchLink.ask(ctx.applicationContext) } finally { pending.finish() }
@@ -48,14 +52,29 @@ class TimeChargeWidget : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_TICK = "io.github.vlgook.timecharge.TICK"
+        private const val ACTION_TAP = "io.github.vlgook.timecharge.TAP"
         private const val PERIOD = 5 * 60_000L
 
         private fun tick(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
             ctx, 1, Intent(ctx, TimeChargeWidget::class.java).setAction(ACTION_TICK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
+        private fun tap(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+            ctx, 4, Intent(ctx, TimeChargeWidget::class.java).setAction(ACTION_TAP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        /** Оновлення без участі людини: запам'ятовуємо час, щоб у застосунку було видно, чи прошивка не заважає. */
+        fun background(ctx: Context) {
+            Store.setBackgroundAt(ctx)
+            schedule(ctx)
+            render(ctx)
+        }
+
         /** RTC без WAKEUP: сплячий телефон не будиться, а прострочене спрацьовує, щойно він прокинеться. */
-        private fun schedule(ctx: Context) {
+        fun schedule(ctx: Context) {
+            val ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, TimeChargeWidget::class.java))
+            if (ids.isEmpty()) return
+            RefreshJob.ensure(ctx)
             ctx.getSystemService(AlarmManager::class.java)
                 .setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + PERIOD, PERIOD, tick(ctx))
         }
@@ -88,7 +107,7 @@ class TimeChargeWidget : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.phone, PendingIntent.getActivity(
                 ctx, 3, Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            v.setOnClickPendingIntent(R.id.watch, tick(ctx))
+            v.setOnClickPendingIntent(R.id.watch, tap(ctx))
             return v
         }
 

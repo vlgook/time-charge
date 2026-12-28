@@ -4,6 +4,10 @@
     <!-- запасний варіант дотику до часу: екран будильників -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
+    <!-- фонове оновлення: завдання переживає перезавантаження, система не присипляє застосунок -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- щоб знайти системний застосунок «Годинник» -->
     <queries>
         <intent>
@@ -31,6 +35,8 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
+
+        <service android:name=".RefreshJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- відповідь годинника зі зарядом -->
         <service android:name=".WatchListener" android:exported="true">

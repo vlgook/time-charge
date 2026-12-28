@@ -8,6 +8,9 @@
     <string name="ago">%1$d хв тому</string>
     <string name="no_answer">ще не відповідав</string>
     <string name="no_watch">Годинник не підключено</string>
+    <string name="background">Останнє фонове оновлення</string>
+    <string name="autostart">Увімкнути автозапуск</string>
+    <string name="battery">Зняти обмеження батареї</string>
     <string name="check">Запитати годинник</string>
     <string name="add">Додати віджет на головний екран</string>
     <string name="clear">Прозорий фон</string>

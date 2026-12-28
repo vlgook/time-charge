@@ -8,6 +8,9 @@
     <string name="ago">%1$d min ago</string>
     <string name="no_answer">no answer yet</string>
     <string name="no_watch">Watch not connected</string>
+    <string name="background">Last background update</string>
+    <string name="autostart">Allow autostart</string>
+    <string name="battery">Remove battery limits</string>
     <string name="check">Ask the watch</string>
     <string name="add">Add widget to Home screen</string>
     <string name="clear">Transparent background</string>

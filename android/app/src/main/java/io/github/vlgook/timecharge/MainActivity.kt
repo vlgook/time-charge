@@ -1,6 +1,7 @@
 package io.github.vlgook.timecharge
 
 import android.app.Activity
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -8,9 +9,14 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.format.DateFormat
+import android.view.View
 import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
+import java.util.Date
 
 class MainActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
@@ -35,6 +41,8 @@ class MainActivity : Activity() {
             }
         }
         findViewById<Button>(R.id.check).setOnClickListener { ask() }
+        findViewById<Button>(R.id.battery).setOnClickListener { askBattery() }
+        findViewById<Button>(R.id.autostart).setOnClickListener { openAutostart() }
         findViewById<TextView>(R.id.author).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.linkedin.com/in/vladimirguk/")))
         }
@@ -43,12 +51,33 @@ class MainActivity : Activity() {
     override fun onResume() { super.onResume(); ask(); ui.post(loop) }
     override fun onPause() { ui.removeCallbacks(loop); super.onPause() }
 
+    private fun open(vararg intents: Intent) {
+        for (i in intents) try { startActivity(i); return } catch (e: Exception) { /* пробуємо наступний екран */ }
+    }
+
+    private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+
+    @SuppressLint("BatteryLife")
+    private fun askBattery() = open(
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")), appInfo())
+
+    /** Список автозапуску HyperOS / MIUI; на інших телефонах відкриваються відомості про застосунок. */
+    private fun openAutostart() = open(
+        Intent().setComponent(ComponentName("com.miui.securitycenter",
+            "com.miui.permcenter.autostart.AutoStartManagementActivity")), appInfo())
+
     private fun ask() {
+        TimeChargeWidget.schedule(this)
         TimeChargeWidget.render(this)
         Thread { val n = WatchLink.ask(applicationContext); ui.post { nodes = n; show() } }.start()
     }
 
     private fun show() {
+        val at = Store.backgroundAt(this)
+        findViewById<TextView>(R.id.background_state).text = getString(R.string.background) + ": " +
+            if (at == 0L) "–" else DateFormat.getTimeFormat(this).format(Date(at))
+        val free = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        findViewById<View>(R.id.battery).visibility = if (free) View.GONE else View.VISIBLE
         val p = Charge.phone(this)
         findViewById<TextView>(R.id.phone_state).text =
             getString(R.string.phone) + ": " + (p?.let { "${it.level}%" } ?: "–")

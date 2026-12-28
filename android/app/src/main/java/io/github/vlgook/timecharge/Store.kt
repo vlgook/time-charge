@@ -20,6 +20,9 @@ object Store {
     fun watchAt(ctx: Context): Long = prefs(ctx).getLong("at", 0)
     fun watchStale(ctx: Context): Boolean = System.currentTimeMillis() - watchAt(ctx) > STALE
 
+    fun setBackgroundAt(ctx: Context) = prefs(ctx).edit().putLong("bg", System.currentTimeMillis()).apply()
+    fun backgroundAt(ctx: Context): Long = prefs(ctx).getLong("bg", 0)
+
     fun clear(ctx: Context): Boolean = prefs(ctx).getBoolean("clear", false)
     fun setClear(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("clear", on).apply()
 }
