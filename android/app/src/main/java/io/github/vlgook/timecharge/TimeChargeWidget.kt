@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -69,11 +70,22 @@ class TimeChargeWidget : AppWidgetProvider() {
             show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx))
 
             v.setOnClickPendingIntent(R.id.clock_area, PendingIntent.getActivity(
-                ctx, 2, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                ctx, 2, clockApp(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-            v.setOnClickPendingIntent(R.id.phone, tick(ctx))
+            v.setOnClickPendingIntent(R.id.phone, PendingIntent.getActivity(
+                ctx, 3, Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setOnClickPendingIntent(R.id.watch, tick(ctx))
             mgr.updateAppWidget(ids, v)
+        }
+
+        /** Системний застосунок «Годинник»; якщо його не знайдено – екран будильників. */
+        private fun clockApp(ctx: Context): Intent {
+            val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+            val pm = ctx.packageManager
+            val found = pm.queryIntentActivities(alarms, 0).map { it.activityInfo }
+            val app = found.firstOrNull { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 } ?: found.firstOrNull()
+            return app?.let { pm.getLaunchIntentForPackage(it.packageName) } ?: alarms
         }
 
         private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean) {

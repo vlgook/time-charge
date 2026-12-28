@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- дотик до годинника відкриває список будильників -->
+    <!-- запасний варіант дотику до часу: екран будильників -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <!-- щоб знайти системний застосунок «Годинник» -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
