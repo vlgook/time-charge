@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Час і заряд</string>
+    <string name="sent">Передано на телефон</string>
+    <string name="no_phone">Телефон не підключено</string>
+</resources>

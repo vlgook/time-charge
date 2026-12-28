@@ -1,0 +1,25 @@
+package io.github.vlgook.timecharge
+
+import android.content.Context
+
+/** Останній відомий заряд годинника і вигляд віджета. */
+object Store {
+    private const val STALE = 20 * 60_000L
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("timecharge", Context.MODE_PRIVATE)
+
+    fun saveWatch(ctx: Context, c: Charge) {
+        prefs(ctx).edit().putInt("level", c.level).putBoolean("charging", c.charging)
+            .putLong("at", System.currentTimeMillis()).apply()
+    }
+
+    fun watch(ctx: Context): Charge? {
+        val p = prefs(ctx)
+        return if (p.contains("level")) Charge(p.getInt("level", 0), p.getBoolean("charging", false)) else null
+    }
+
+    fun watchAt(ctx: Context): Long = prefs(ctx).getLong("at", 0)
+    fun watchStale(ctx: Context): Boolean = System.currentTimeMillis() - watchAt(ctx) > STALE
+
+    fun clear(ctx: Context): Boolean = prefs(ctx).getBoolean("clear", false)
+    fun setClear(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("clear", on).apply()
+}

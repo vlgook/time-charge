@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Time &amp; Charge</string>
+    <string name="phone">Phone</string>
+    <string name="watch">Watch</string>
+    <string name="stale">old value</string>
+    <string name="now">just now</string>
+    <string name="ago">%1$d min ago</string>
+    <string name="no_answer">no answer yet</string>
+    <string name="no_watch">Watch not connected</string>
+    <string name="check">Ask the watch</string>
+    <string name="add">Add widget to Home screen</string>
+    <string name="clear">Transparent background</string>
+    <string name="help">Open Time &amp; Charge on the watch once after installing it. Tap the clock for alarms, tap a ring to refresh. A grey ring: the watch has not answered for over 20 minutes.</string>
+    <string name="author">Author: Volodymyr Huk</string>
+</resources>

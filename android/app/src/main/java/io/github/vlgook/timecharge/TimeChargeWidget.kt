@@ -1,0 +1,109 @@
+package io.github.vlgook.timecharge
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.provider.AlarmClock
+import android.widget.RemoteViews
+
+/** Час (іде сам, TextClock), заряд телефона і заряд годинника в одному рядку. */
+class TimeChargeWidget : AppWidgetProvider() {
+
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == ACTION_TICK) refresh(ctx) else super.onReceive(ctx, intent)
+    }
+
+    // викликається також після перезавантаження телефона й оновлення застосунку
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        schedule(ctx)
+        refresh(ctx)
+    }
+
+    override fun onDisabled(ctx: Context) {
+        ctx.getSystemService(AlarmManager::class.java).cancel(tick(ctx))
+    }
+
+    private fun refresh(ctx: Context) {
+        render(ctx)
+        val pending = goAsync()
+        Thread {
+            try { WatchLink.ask(ctx.applicationContext) } finally { pending.finish() }
+        }.start()
+    }
+
+    companion object {
+        private const val ACTION_TICK = "io.github.vlgook.timecharge.TICK"
+        private const val PERIOD = 5 * 60_000L
+        private const val GREEN = 0xFF2FC84C.toInt()
+        private const val AMBER = 0xFFF0A020.toInt()
+        private const val RED = 0xFFE5484D.toInt()
+        private const val GREY = 0xFF9A9A9A.toInt()
+
+        private fun tick(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
+            ctx, 1, Intent(ctx, TimeChargeWidget::class.java).setAction(ACTION_TICK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+        /** RTC без WAKEUP: сплячий телефон не будиться, а прострочене спрацьовує, щойно він прокинеться. */
+        private fun schedule(ctx: Context) {
+            ctx.getSystemService(AlarmManager::class.java)
+                .setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + PERIOD, PERIOD, tick(ctx))
+        }
+
+        fun render(ctx: Context) {
+            val mgr = AppWidgetManager.getInstance(ctx)
+            val ids = mgr.getAppWidgetIds(ComponentName(ctx, TimeChargeWidget::class.java))
+            if (ids.isEmpty()) return
+            val v = RemoteViews(ctx.packageName, if (Store.clear(ctx)) R.layout.widget_clear else R.layout.widget)
+
+            val phone = Charge.phone(ctx)
+            show(ctx, v, R.id.phone_ring, R.id.phone_pct, R.id.phone, R.string.phone, phone, false)
+            val watch = Store.watch(ctx)
+            show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx))
+
+            v.setOnClickPendingIntent(R.id.clock_area, PendingIntent.getActivity(
+                ctx, 2, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            v.setOnClickPendingIntent(R.id.phone, tick(ctx))
+            v.setOnClickPendingIntent(R.id.watch, tick(ctx))
+            mgr.updateAppWidget(ids, v)
+        }
+
+        private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean) {
+            val color = when {
+                c == null || stale -> GREY
+                c.charging -> GREEN
+                c.level <= 15 -> RED
+                c.level <= 30 -> AMBER
+                else -> GREEN
+            }
+            v.setImageViewBitmap(ring, ring(c?.level ?: 0, color))
+            val label = if (c == null) "–" else "${c.level}%"
+            v.setTextViewText(text, label)
+            v.setTextViewCompoundDrawablesRelative(text, if (c?.charging == true && !stale) R.drawable.ic_bolt else 0, 0, 0, 0)
+            var say = ctx.getString(name) + " " + label
+            if (stale) say += ", " + ctx.getString(R.string.stale)
+            v.setContentDescription(box, say)
+        }
+
+        private fun ring(level: Int, color: Int): Bitmap {
+            val s = 192
+            val w = 16f
+            val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = w; strokeCap = Paint.Cap.ROUND }
+            val r = RectF(w / 2 + 1, w / 2 + 1, s - w / 2 - 1, s - w / 2 - 1)
+            p.color = 0x33888888
+            c.drawOval(r, p)
+            if (level > 0) { p.color = color; c.drawArc(r, -90f, 360f * level / 100f, false, p) }
+            return bmp
+        }
+    }
+}

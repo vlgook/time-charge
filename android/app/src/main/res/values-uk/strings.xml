@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Час і заряд</string>
+    <string name="phone">Телефон</string>
+    <string name="watch">Годинник</string>
+    <string name="stale">старе значення</string>
+    <string name="now">щойно</string>
+    <string name="ago">%1$d хв тому</string>
+    <string name="no_answer">ще не відповідав</string>
+    <string name="no_watch">Годинник не підключено</string>
+    <string name="check">Запитати годинник</string>
+    <string name="add">Додати віджет на головний екран</string>
+    <string name="clear">Прозорий фон</string>
+    <string name="help">Після встановлення один раз відкрий «Час і заряд» на годиннику. Дотик до часу відкриває будильники, дотик до кільця оновлює заряд. Сіре кільце: годинник мовчить понад 20 хвилин.</string>
+    <string name="author">Автор: Володимир Гук</string>
+</resources>
