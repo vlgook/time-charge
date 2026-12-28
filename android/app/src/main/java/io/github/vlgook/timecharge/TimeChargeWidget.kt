@@ -10,8 +10,10 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
 import android.view.View
@@ -47,10 +49,6 @@ class TimeChargeWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION_TICK = "io.github.vlgook.timecharge.TICK"
         private const val PERIOD = 5 * 60_000L
-        private const val GREEN = 0xFF2FC84C.toInt()
-        private const val AMBER = 0xFFF0A020.toInt()
-        private const val RED = 0xFFE5484D.toInt()
-        private const val GREY = 0xFF9A9A9A.toInt()
 
         private fun tick(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
             ctx, 1, Intent(ctx, TimeChargeWidget::class.java).setAction(ACTION_TICK),
@@ -80,9 +78,9 @@ class TimeChargeWidget : AppWidgetProvider() {
             })
 
             val phone = Charge.phone(ctx)
-            show(ctx, v, R.id.phone_ring, R.id.phone_pct, R.id.phone, R.string.phone, phone, false, if (low) R.id.phone_bolt else 0)
+            show(ctx, v, R.id.phone_ring, R.id.phone_pct, R.id.phone, R.string.phone, phone, false, if (low) R.id.phone_bolt else 0, clear)
             val watch = Store.watch(ctx)
-            show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx), if (low) R.id.watch_bolt else 0)
+            show(ctx, v, R.id.watch_ring, R.id.watch_pct, R.id.watch, R.string.watch, watch, Store.watchStale(ctx), if (low) R.id.watch_bolt else 0, clear)
 
             v.setOnClickPendingIntent(R.id.clock_area, PendingIntent.getActivity(
                 ctx, 2, clockApp(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -103,15 +101,17 @@ class TimeChargeWidget : AppWidgetProvider() {
             return app?.let { pm.getLaunchIntentForPackage(it.packageName) } ?: alarms
         }
 
-        private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean, bolt: Int) {
+        private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean, bolt: Int, clear: Boolean) {
             val color = when {
-                c == null || stale -> GREY
-                c.charging -> GREEN
-                c.level <= 15 -> RED
-                c.level <= 30 -> AMBER
-                else -> GREEN
+                c == null || stale -> if (clear) R.color.clear_ink else R.color.ink_soft
+                !c.charging && c.level <= 15 -> if (clear) R.color.clear_alarm else R.color.alarm
+                !c.charging && c.level <= 30 -> if (clear) R.color.clear_warn else R.color.warn
+                else -> if (clear) R.color.clear_arc else R.color.arc
             }
-            v.setImageViewBitmap(ring, ring(c?.level ?: 0, color))
+            v.setImageViewBitmap(ring, ring(if (stale) 0 else c?.level ?: 0))
+            // на Android 12+ колір обирає сам лаунчер, тож зміна теми чи шпалер діє одразу
+            if (Build.VERSION.SDK_INT >= 31) v.setColor(ring, "setColorFilter", color)
+            else v.setInt(ring, "setColorFilter", ctx.getColor(color))
             val label = if (c == null) "–" else "${c.level}%"
             v.setTextViewText(text, label)
             val charging = c?.charging == true && !stale
@@ -122,16 +122,17 @@ class TimeChargeWidget : AppWidgetProvider() {
             v.setContentDescription(box, say)
         }
 
-        private fun ring(level: Int, color: Int): Bitmap {
+        /** Білий малюнок: колір накладається фільтром, доріжка – той самий колір, але блідий. */
+        private fun ring(level: Int): Bitmap {
             val s = 192
             val w = 16f
             val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = w; strokeCap = Paint.Cap.ROUND }
             val r = RectF(w / 2 + 1, w / 2 + 1, s - w / 2 - 1, s - w / 2 - 1)
-            p.color = 0x33888888
+            p.color = 0x40FFFFFF
             c.drawOval(r, p)
-            if (level > 0) { p.color = color; c.drawArc(r, -90f, 360f * level / 100f, false, p) }
+            if (level > 0) { p.color = Color.WHITE; c.drawArc(r, -90f, 360f * level / 100f, false, p) }
             return bmp
         }
     }

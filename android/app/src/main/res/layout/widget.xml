@@ -30,7 +30,7 @@
             android:gravity="start|center_vertical"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="@color/ink" />
+            android:textColor="@color/time" />
 
         <TextClock
             android:layout_width="match_parent"

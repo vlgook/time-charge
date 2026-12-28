@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- запасні кольори для Android 10–11; на 12+ діють values-v31 -->
 <resources>
-    <color name="panel">#F4F4F4</color>
-    <color name="ink">#1E2226</color>
-    <color name="ink_soft">#5B6168</color>
+    <color name="panel">#DDE3EA</color>
+    <color name="time">#1F4876</color>
+    <color name="ink">#1A1C1E</color>
+    <color name="ink_soft">#43474E</color>
+    <color name="arc">#38608F</color>
+    <color name="warn">#8A5A00</color>
+    <color name="alarm">#BA1A1A</color>
+    <color name="clear_ink">#FFFFFF</color>
+    <color name="clear_arc">#5279AA</color>
+    <color name="clear_warn">#F0A020</color>
+    <color name="clear_alarm">#E5484D</color>
     <color name="icon_bg">#1E2226</color>
 </resources>

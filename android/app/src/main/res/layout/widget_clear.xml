@@ -32,7 +32,7 @@
             android:shadowColor="#80000000"
             android:shadowDy="1"
             android:shadowRadius="6"
-            android:textColor="@android:color/white" />
+            android:textColor="@color/clear_ink" />
 
         <TextClock
             android:layout_width="match_parent"
@@ -44,7 +44,7 @@
             android:shadowColor="#80000000"
             android:shadowDy="1"
             android:shadowRadius="6"
-            android:textColor="@android:color/white"
+            android:textColor="@color/clear_ink"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -74,7 +74,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_phone"
-                android:tint="@android:color/white" />
+                android:tint="@color/clear_ink" />
         </FrameLayout>
 
         <TextView
@@ -89,7 +89,7 @@
             android:shadowDy="1"
             android:shadowRadius="4"
             android:text="–"
-            android:textColor="@android:color/white"
+            android:textColor="@color/clear_ink"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -119,7 +119,7 @@
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_watch"
-                android:tint="@android:color/white" />
+                android:tint="@color/clear_ink" />
         </FrameLayout>
 
         <TextView
@@ -134,7 +134,7 @@
             android:shadowDy="1"
             android:shadowRadius="4"
             android:text="–"
-            android:textColor="@android:color/white"
+            android:textColor="@color/clear_ink"
             android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

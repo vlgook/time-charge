@@ -36,7 +36,7 @@
             android:gravity="start|center_vertical"
             android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="@color/ink" />
+            android:textColor="@color/time" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -109,6 +109,7 @@
                     android:layout_height="10dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_bolt"
+                    android:tint="@color/arc"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -164,6 +165,7 @@
                     android:layout_height="10dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_bolt"
+                    android:tint="@color/arc"
                     android:visibility="gone" />
             </LinearLayout>
 
