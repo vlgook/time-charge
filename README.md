@@ -9,8 +9,15 @@
 - Порожнє кільце: годинник не відповідав понад 20 хвилин.
 - Інтернет не потрібен, дозволу на нього застосунок не має.
 
-**Встановлення:** обидва APK у Releases. На годинник – через Wear Installer 2, потім один раз відкрити застосунок на годиннику.
+**Встановлення:** обидва APK у Releases. Потім один раз відкрити застосунок на годиннику.
 
-One full-width Android widget: time, phone battery, Wear OS watch battery. Both APKs are in Releases; open the watch app once after installing.
+На годинник APK можна поставити двома способами:
+
+- [WearLoad](https://wearload.github.io/), режим Classic: через Bluetooth, без Wi-Fi. Перевірено на OnePlus Watch 4.
+- Wear Installer 2: через ADB по Wi-Fi.
+
+Це сторонні застосунки. Після встановлення вимкніть на годиннику налагодження і дозвіл на невідомі застосунки.
+
+One full-width Android widget: time, phone battery, Wear OS watch battery. Both APKs are in Releases; open the watch app once after installing. To put the APK on the watch, use [WearLoad](https://wearload.github.io/) (Classic mode, Bluetooth, no Wi-Fi) or Wear Installer 2 (ADB over Wi-Fi). Both are third-party apps.
 
 Автор / Author: [Володимир Гук](https://www.linkedin.com/in/vladimirguk/)
