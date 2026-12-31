@@ -28,11 +28,12 @@ class AskService : WearableListenerService() {
             return Pair(level * 100 / scale, i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
         }
 
+        fun message(level: Int, charging: Boolean): ByteArray = "$level|${if (charging) 1 else 0}".toByteArray(Charsets.UTF_8)
+
         /** Не викликати з головного потоку. */
         fun send(ctx: Context, node: String) {
             val (level, charging) = read(ctx) ?: return
-            val data = "$level|${if (charging) 1 else 0}".toByteArray(Charsets.UTF_8)
-            Tasks.await(Wearable.getMessageClient(ctx).sendMessage(node, LEVEL, data), 5, TimeUnit.SECONDS)
+            Tasks.await(Wearable.getMessageClient(ctx).sendMessage(node, LEVEL, message(level, charging)), 5, TimeUnit.SECONDS)
         }
     }
 }

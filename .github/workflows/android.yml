@@ -47,7 +47,7 @@ jobs:
         run: |
           set -o pipefail
           export TC_VERSION_NAME="$(tr -d ' \n' < android/VERSION)"
-          gradle -p android assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle -p android testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           cp android/app/build/outputs/apk/release/app-release.apk Time-Charge-Phone.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk Time-Charge-Watch.apk
           $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs Time-Charge-Phone.apk | tee -a build.log | head -4

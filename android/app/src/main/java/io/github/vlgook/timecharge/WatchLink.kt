@@ -28,19 +28,15 @@ class WatchListener : WearableListenerService() {
     override fun onMessageReceived(e: MessageEvent) {
         if (e.path == WatchLink.ASK_PHONE) return answer(e.sourceNodeId)
         if (e.path != WatchLink.LEVEL) return
-        val parts = String(e.data, Charsets.UTF_8).split("|")
-        val level = parts[0].toIntOrNull() ?: return
-        if (level !in 0..100) return
-        Store.saveWatch(this, Charge(level, parts.getOrNull(1) == "1"))
+        Store.saveWatch(this, Charge.parse(e.data) ?: return)
         TimeChargeWidget.render(this)
     }
 
     /** Годинник запитав заряд телефона. */
     private fun answer(node: String) {
         val c = Charge.phone(this) ?: return
-        val data = "${c.level}|${if (c.charging) 1 else 0}".toByteArray(Charsets.UTF_8)
         try {
-            Tasks.await(Wearable.getMessageClient(this).sendMessage(node, WatchLink.PHONE, data), 5, TimeUnit.SECONDS)
+            Tasks.await(Wearable.getMessageClient(this).sendMessage(node, WatchLink.PHONE, c.toBytes()), 5, TimeUnit.SECONDS)
         } catch (x: Exception) { /* годинник уже не на зв'язку */ }
     }
 }
