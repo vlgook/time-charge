@@ -30,6 +30,7 @@ class LevelsTest {
         val at = 1_000_000L
         assertFalse(Levels.stale(at + 20 * 60_000L, at))
         assertTrue(Levels.stale(at + 20 * 60_000L + 1, at))
-        assertTrue(Levels.stale(at, 0))
+        // годинник ще жодного разу не відповідав: час останньої відповіді 0
+        assertTrue(Levels.stale(1_767_000_000_000L, 0))
     }
 }

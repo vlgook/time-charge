@@ -48,10 +48,10 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk Time-Charge-Phone.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk Time-Charge-Watch.apk
           BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
-          IFS=. read -r A B C < <(tr -d ' \n' < android/VERSION)
+          IFS=. read -r A B C <<< "$(tr -d ' \n' < android/VERSION)"
           CODE=$((A * 10000 + B * 100 + ${C:-0}))
           for f in Time-Charge-Phone.apk Time-Charge-Watch.apk; do
-            "$BT/aapt2" dump badging "$f" | head -1 | tee -a build.log | grep -q "versionCode='$CODE'" \
+            "$BT/aapt2" dump badging "$f" > badging.txt && head -1 badging.txt | tee -a build.log && grep -q "versionCode='$CODE'" badging.txt \
               || { echo "$f: versionCode is not $CODE" | tee -a build.log; exit 1; }
           done
           "$BT/apksigner" verify --print-certs Time-Charge-Phone.apk | tee -a build.log | head -4
