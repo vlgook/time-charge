@@ -68,11 +68,11 @@ class RingsView(ctx: Context) : View(ctx) {
 
     private fun ring(c: Canvas, x: Float, y: Float, w: Float, l: Level?, icon: Int) {
         val r = w * 0.175f
-        val color = when {
-            l == null -> 0xFFA9B0B8.toInt()
-            !l.charging && l.level <= 15 -> 0xFFFFB4AB.toInt()
-            !l.charging && l.level <= 30 -> 0xFFF5BF48.toInt()
-            else -> accent
+        val color = when (Levels.tone(l?.level, l?.charging == true)) {
+            Tone.NONE -> 0xFFA9B0B8.toInt()
+            Tone.ALARM -> 0xFFFFB4AB.toInt()
+            Tone.WARN -> 0xFFF5BF48.toInt()
+            Tone.NORMAL -> accent
         }
         stroke.strokeWidth = w * 0.032f
         stroke.color = color

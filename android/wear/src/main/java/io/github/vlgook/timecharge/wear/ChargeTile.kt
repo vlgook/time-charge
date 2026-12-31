@@ -111,11 +111,11 @@ class ChargeTile : TileService() {
 
     private fun ring(id: String, name: String, l: RingsView.Level?, w: Float, click: ActionBuilders.Action): LayoutElement {
         val accent = if (Build.VERSION.SDK_INT >= 31) getColor(android.R.color.system_accent1_200) else 0xFFA2C9FF.toInt()
-        val color = when {
-            l == null -> SOFT
-            !l.charging && l.level <= 15 -> ALARM
-            !l.charging && l.level <= 30 -> WARN
-            else -> accent
+        val color = when (Levels.tone(l?.level, l?.charging == true)) {
+            Tone.NONE -> SOFT
+            Tone.ALARM -> ALARM
+            Tone.WARN -> WARN
+            Tone.NORMAL -> accent
         }
         val label = if (l == null) "–" else "${l.level}%"
         val size = w * 0.382f
