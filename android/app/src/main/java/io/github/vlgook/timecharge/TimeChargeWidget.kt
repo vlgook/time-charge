@@ -121,11 +121,11 @@ class TimeChargeWidget : AppWidgetProvider() {
         }
 
         private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean, bolt: Int, clear: Boolean) {
-            val color = when {
-                c == null || stale -> if (clear) R.color.clear_ink else R.color.ink_soft
-                !c.charging && c.level <= 15 -> if (clear) R.color.clear_alarm else R.color.alarm
-                !c.charging && c.level <= 30 -> if (clear) R.color.clear_warn else R.color.warn
-                else -> if (clear) R.color.clear_arc else R.color.arc
+            val color = when (Levels.tone(c?.level, c?.charging == true, stale)) {
+                Tone.NONE -> if (clear) R.color.clear_ink else R.color.ink_soft
+                Tone.ALARM -> if (clear) R.color.clear_alarm else R.color.alarm
+                Tone.WARN -> if (clear) R.color.clear_warn else R.color.warn
+                Tone.NORMAL -> if (clear) R.color.clear_arc else R.color.arc
             }
             v.setImageViewBitmap(ring, ring(if (stale) 0 else c?.level ?: 0))
             // на Android 12+ колір обирає сам лаунчер, тож зміна теми чи шпалер діє одразу

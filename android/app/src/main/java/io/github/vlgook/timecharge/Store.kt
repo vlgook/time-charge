@@ -4,7 +4,6 @@ import android.content.Context
 
 /** Останній відомий заряд годинника і вигляд віджета. */
 object Store {
-    private const val STALE = 20 * 60_000L
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("timecharge", Context.MODE_PRIVATE)
 
     fun saveWatch(ctx: Context, c: Charge) {
@@ -18,7 +17,7 @@ object Store {
     }
 
     fun watchAt(ctx: Context): Long = prefs(ctx).getLong("at", 0)
-    fun watchStale(ctx: Context): Boolean = System.currentTimeMillis() - watchAt(ctx) > STALE
+    fun watchStale(ctx: Context): Boolean = Levels.stale(System.currentTimeMillis(), watchAt(ctx))
 
     fun setBackgroundAt(ctx: Context) = prefs(ctx).edit().putLong("bg", System.currentTimeMillis()).apply()
     fun backgroundAt(ctx: Context): Long = prefs(ctx).getLong("bg", 0)
