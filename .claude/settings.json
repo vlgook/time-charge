@@ -1,9 +1,7 @@
 {
   "permissions": {
     "deny": [
-      "Edit(/android/release.p12)",
-      "Bash(rm *release.p12*)",
-      "Bash(git rm *release.p12*)",
+      "Bash(gh secret *)",
       "Bash(git push --force*)",
       "Bash(git push * --force*)",
       "Bash(git push -f*)",

@@ -1,3 +1,4 @@
+import java.io.File
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,7 +8,8 @@ plugins {
 
 // Застосунок для годинника (Wear OS). Той самий applicationId і той самий ключ підпису,
 // що й у телефонного застосунку, – інакше Data Layer не передасть дані між ними.
-val keyFile = rootProject.file("release.p12")
+val keyFile = System.getenv("TIMECHARGE_KEY_FILE")?.takeIf { it.isNotEmpty() }?.let(::File)
+    ?: rootProject.file("release.p12")
 val keyPass: String? = System.getenv("TIMECHARGE_KEY_PASS")
 val appVersion: String by rootProject.extra
 val appVersionCode: Int by rootProject.extra
