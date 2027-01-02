@@ -13,6 +13,11 @@ updates:
     directory: /android
     schedule:
       interval: weekly
+    # Мажорні оновлення AGP (9.x+) вимагають одночасного підвищення gradle-version у workflow CI,
+    # тож їх оновлюємо вручну разом із Gradle, щоб Dependabot не ламав збірку.
+    ignore:
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-major"]
     groups:
       gradle:
         patterns: ["*"]
