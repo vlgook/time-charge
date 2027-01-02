@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,16 +9,8 @@ plugins {
 // що й у телефонного застосунку, – інакше Data Layer не передасть дані між ними.
 val keyFile = rootProject.file("release.p12")
 val keyPass: String? = System.getenv("TIMECHARGE_KEY_PASS")
-
-// versionCode з android/VERSION: 2.7.2 → 20702. Він росте разом з версією і не залежить від лічильника
-// запусків GitHub Actions, який почнеться з 1, якщо workflow перейменувати чи створити заново.
-val appVersion = rootProject.file("VERSION").readText().trim()
-val appVersionCode = appVersion.split(".").map { it.toInt() }.let { p ->
-    require(p.size in 1..3) { "android/VERSION має бути у форматі X.Y.Z: $appVersion" }
-    val (major, minor, patch) = (p + listOf(0, 0, 0)).take(3)
-    require(minor < 100 && patch < 100) { "android/VERSION: друге й третє число мають бути до 99: $appVersion" }
-    major * 10000 + minor * 100 + patch
-}
+val appVersion: String by rootProject.extra
+val appVersionCode: Int by rootProject.extra
 
 android {
     namespace = "io.github.vlgook.timecharge.wear"
@@ -44,7 +38,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
@@ -52,14 +48,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation("androidx.wear.tiles:tiles:1.4.1")
     implementation("androidx.wear.protolayout:protolayout:1.2.1")
     implementation("androidx.wear.protolayout:protolayout-expression:1.2.1")
-    implementation("com.google.guava:guava:33.3.1-android")
+    implementation("androidx.concurrent:concurrent-futures:1.2.0")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     testImplementation("junit:junit:4.13.2")
 }

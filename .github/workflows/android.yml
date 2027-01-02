@@ -44,18 +44,29 @@ jobs:
         run: |
           set -o pipefail
           [ -f android/release.p12 ] || echo "::warning::android/release.p12 not found – APK is signed with a temporary key"
-          gradle -p android testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle -p android :shared:test testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           cp android/app/build/outputs/apk/release/app-release.apk Time-Charge-Phone.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk Time-Charge-Watch.apk
           BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
           IFS=. read -r A B C <<< "$(tr -d ' \n' < android/VERSION)"
-          CODE=$((A * 10000 + B * 100 + ${C:-0}))
+          CODE=$((10#$A * 10000 + 10#$B * 100 + 10#${C:-0}))
           for f in Time-Charge-Phone.apk Time-Charge-Watch.apk; do
             "$BT/aapt2" dump badging "$f" > badging.txt && head -1 badging.txt | tee -a build.log && grep -q "versionCode='$CODE'" badging.txt \
               || { echo "$f: versionCode is not $CODE" | tee -a build.log; exit 1; }
           done
-          "$BT/apksigner" verify --print-certs Time-Charge-Phone.apk | tee -a build.log | head -4
-          if grep -q 'CN=Time and Charge, O=vlgook' build.log; then echo signed=true >> "$GITHUB_OUTPUT"; fi
+          PHONE_CERTS=$("$BT/apksigner" verify --print-certs Time-Charge-Phone.apk)
+          WATCH_CERTS=$("$BT/apksigner" verify --print-certs Time-Charge-Watch.apk)
+          printf '%s\n%s\n' "$PHONE_CERTS" "$WATCH_CERTS" | tee -a build.log | head -8
+          PHONE_SHA=$(printf '%s\n' "$PHONE_CERTS" | grep 'certificate SHA-256 digest:' | head -1)
+          WATCH_SHA=$(printf '%s\n' "$WATCH_CERTS" | grep 'certificate SHA-256 digest:' | head -1)
+          if [ -z "$PHONE_SHA" ] || [ "$PHONE_SHA" != "$WATCH_SHA" ]; then
+            echo "Phone and Watch APK signing certificates do not match!" | tee -a build.log
+            exit 1
+          fi
+          if printf '%s\n' "$PHONE_CERTS" | grep -q 'CN=Time and Charge, O=vlgook' \
+            && printf '%s\n' "$WATCH_CERTS" | grep -q 'CN=Time and Charge, O=vlgook'; then
+            echo signed=true >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

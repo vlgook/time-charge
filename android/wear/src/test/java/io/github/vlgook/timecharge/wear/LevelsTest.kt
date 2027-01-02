@@ -1,9 +1,11 @@
 package io.github.vlgook.timecharge.wear
 
+import io.github.vlgook.timecharge.shared.Levels
+import io.github.vlgook.timecharge.shared.Tone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Колір кілець у застосунку годинника і плитці. Пороги ті самі, що в модулі app: зміна тут – зміна і там. */
+/** Колір кілець у застосунку годинника і плитці (спільні пороги з модуля :shared). */
 class LevelsTest {
     @Test fun thresholds() {
         assertEquals(Tone.NORMAL, Levels.tone(31, false))

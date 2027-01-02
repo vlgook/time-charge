@@ -1,11 +1,13 @@
 package io.github.vlgook.timecharge
 
+import io.github.vlgook.timecharge.shared.Levels
+import io.github.vlgook.timecharge.shared.Tone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Колір кільця у віджеті. Пороги ті самі, що в модулі wear: зміна тут – зміна і там. */
+/** Колір кільця у віджеті (спільні пороги з модуля :shared). */
 class LevelsTest {
     @Test fun thresholds() {
         assertEquals(Tone.NORMAL, Levels.tone(31, false))

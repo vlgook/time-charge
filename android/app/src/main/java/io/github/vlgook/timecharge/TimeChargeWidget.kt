@@ -16,8 +16,12 @@ import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.provider.AlarmClock
+import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
+import io.github.vlgook.timecharge.shared.Charge
+import io.github.vlgook.timecharge.shared.Levels
+import io.github.vlgook.timecharge.shared.Tone
 
 /** Час (іде сам, TextClock), заряд телефона і заряд годинника в одному рядку. */
 class TimeChargeWidget : AppWidgetProvider() {
@@ -105,7 +109,7 @@ class TimeChargeWidget : AppWidgetProvider() {
                 ctx, 2, clockApp(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setOnClickPendingIntent(R.id.phone, PendingIntent.getActivity(
-                ctx, 3, Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                ctx, 3, batteryApp(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setOnClickPendingIntent(R.id.watch, tap(ctx))
             return v
@@ -118,6 +122,16 @@ class TimeChargeWidget : AppWidgetProvider() {
             val found = pm.queryIntentActivities(alarms, 0).map { it.activityInfo }
             val app = found.firstOrNull { it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 } ?: found.firstOrNull()
             return app?.let { pm.getLaunchIntentForPackage(it.packageName) } ?: alarms
+        }
+
+        /** Екран батареї; якщо прошивка не підтримує ACTION_POWER_USAGE_SUMMARY – запасні екрани налаштувань. */
+        private fun batteryApp(ctx: Context): Intent {
+            val pm = ctx.packageManager
+            for (action in listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS)) {
+                val i = Intent(action)
+                if (i.resolveActivity(pm) != null) return i
+            }
+            return Intent(Settings.ACTION_SETTINGS)
         }
 
         private fun show(ctx: Context, v: RemoteViews, ring: Int, text: Int, box: Int, name: Int, c: Charge?, stale: Boolean, bolt: Int, clear: Boolean) {
@@ -135,7 +149,10 @@ class TimeChargeWidget : AppWidgetProvider() {
             v.setTextViewText(text, label)
             val charging = c?.charging == true && !stale
             if (bolt != 0) v.setViewVisibility(bolt, if (charging) View.VISIBLE else View.GONE)
-            else v.setTextViewCompoundDrawablesRelative(text, if (charging) R.drawable.ic_bolt else 0, 0, 0, 0)
+            else {
+                val boltDrawable = if (charging) (if (clear) R.drawable.ic_bolt_clear else R.drawable.ic_bolt) else 0
+                v.setTextViewCompoundDrawablesRelative(text, boltDrawable, 0, 0, 0)
+            }
             var say = ctx.getString(name) + " " + label
             if (stale) say += ", " + ctx.getString(R.string.stale)
             v.setContentDescription(box, say)
