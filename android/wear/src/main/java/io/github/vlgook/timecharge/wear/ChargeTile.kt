@@ -2,6 +2,7 @@ package io.github.vlgook.timecharge.wear
 
 import android.os.Build
 import android.text.format.DateFormat
+import androidx.concurrent.futures.CallbackToFutureAdapter
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
 import androidx.wear.protolayout.DimensionBuilders.degrees
@@ -26,10 +27,11 @@ import androidx.wear.tiles.EventBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
-import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.vlgook.timecharge.shared.Charge
+import io.github.vlgook.timecharge.shared.Levels
+import io.github.vlgook.timecharge.shared.Tone
 import java.util.Date
-import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /**
@@ -49,10 +51,13 @@ class ChargeTile : TileService() {
         const val SOFT = 0xFFA9B0B8.toInt()
         const val WARN = 0xFFF5BF48.toInt()
         const val ALARM = 0xFFFFB4AB.toInt()
-        val worker = Executors.newSingleThreadExecutor()
+        val worker = Executors.newCachedThreadPool { r -> Thread(r, "charge-tile").apply { isDaemon = true } }
     }
 
-    private fun old() = System.currentTimeMillis() - PhoneLink.at(this) > FRESH
+    private fun old(): Boolean {
+        val age = System.currentTimeMillis() - PhoneLink.at(this)
+        return age < 0L || age > FRESH
+    }
 
     @Deprecated("Deprecated in Java")
     override fun onTileEnterEvent(e: EventBuilders.TileEnterEvent) {
@@ -62,13 +67,22 @@ class ChargeTile : TileService() {
     override fun onTileRequest(req: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val tapped = req.currentState.lastClickableId == PHONE
         val w = (req.deviceConfiguration.screenWidthDp.takeIf { it > 0 } ?: 233).toFloat()
-        return Futures.submit(Callable {
-            val result = if (tapped || old()) PhoneLink.fetch(applicationContext) else PhoneLink.Result.OK
-            TileBuilders.Tile.Builder()
-                .setResourcesVersion(RES_VER)
-                .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(w, result)))
-                .build()
-        }, worker)
+        return CallbackToFutureAdapter.getFuture { completer ->
+            worker.execute {
+                try {
+                    val result = if (tapped || old()) PhoneLink.fetch(applicationContext) else PhoneLink.Result.OK
+                    completer.set(
+                        TileBuilders.Tile.Builder()
+                            .setResourcesVersion(RES_VER)
+                            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout(w, result)))
+                            .build()
+                    )
+                } catch (t: Throwable) {
+                    completer.setException(t)
+                }
+            }
+            "ChargeTile.onTileRequest"
+        }
     }
 
     override fun onTileResourcesRequest(req: RequestBuilders.ResourcesRequest): ListenableFuture<ResourceBuilders.Resources> {
@@ -77,13 +91,19 @@ class ChargeTile : TileService() {
             b.addIdToImageMapping(id, ResourceBuilders.ImageResource.Builder()
                 .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(res).build())
                 .build())
-        return Futures.immediateFuture(b.build())
+        val resources = b.build()
+        return CallbackToFutureAdapter.getFuture { completer ->
+            completer.set(resources)
+            "ChargeTile.onTileResourcesRequest"
+        }
     }
 
     private fun layout(w: Float, result: PhoneLink.Result): LayoutElement {
-        val ok = result == PhoneLink.Result.OK
-        val phone = if (ok) PhoneLink.last(this) else null
-        val watch = AskService.read(this)?.let { RingsView.Level(it.first, it.second) }
+        val now = System.currentTimeMillis()
+        val cached = PhoneLink.last(this)
+        val stale = Levels.stale(now, PhoneLink.at(this))
+        val phone = if (result == PhoneLink.Result.OK || !stale) cached else null
+        val watch = AskService.read(this)
         val status = when (result) {
             PhoneLink.Result.OK -> getString(R.string.updated) + " " + DateFormat.getTimeFormat(this).format(Date(PhoneLink.at(this)))
             PhoneLink.Result.NO_PHONE -> getString(R.string.no_phone)
@@ -109,20 +129,20 @@ class ChargeTile : TileService() {
             .build()
     }
 
-    private fun ring(id: String, name: String, l: RingsView.Level?, w: Float, click: ActionBuilders.Action): LayoutElement {
+    private fun ring(id: String, name: String, c: Charge?, w: Float, click: ActionBuilders.Action): LayoutElement {
         val accent = if (Build.VERSION.SDK_INT >= 31) getColor(android.R.color.system_accent1_200) else 0xFFA2C9FF.toInt()
-        val color = when (Levels.tone(l?.level, l?.charging == true)) {
+        val color = when (Levels.tone(c?.level, c?.charging == true)) {
             Tone.NONE -> SOFT
             Tone.ALARM -> ALARM
             Tone.WARN -> WARN
             Tone.NORMAL -> accent
         }
-        val label = if (l == null) "–" else "${l.level}%"
+        val label = if (c == null) "–" else "${c.level}%"
         val size = w * 0.382f
         val thick = w * 0.032f
         val icons = Row.Builder().setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
             .addContent(image(id, w * 0.11f, w * 0.11f, WHITE))
-        if (l?.charging == true) icons.addContent(image(BOLT, w * 0.055f, w * 0.066f, accent))
+        if (c?.charging == true) icons.addContent(image(BOLT, w * 0.055f, w * 0.066f, accent))
 
         val box = Box.Builder().setWidth(dp(size)).setHeight(dp(size))
             .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
@@ -132,7 +152,7 @@ class ChargeTile : TileService() {
                 .setSemantics(ModifiersBuilders.Semantics.Builder().setContentDescription("$name $label").build())
                 .build())
             .addContent(arc(359.9f, (color and 0x00FFFFFF) or 0x40000000, thick))
-        if (l != null && l.level > 0) box.addContent(arc((3.6f * l.level).coerceAtMost(359.9f), color, thick))
+        if (c != null && c.level > 0) box.addContent(arc((3.6f * c.level).coerceAtMost(359.9f), color, thick))
         return box.addContent(Column.Builder().setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
             .addContent(icons.build())
             .addContent(text(label, w * 0.08f, WHITE, true))

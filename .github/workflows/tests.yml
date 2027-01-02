@@ -23,5 +23,5 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
-      - name: Unit tests
-        run: gradle -p android testDebugUnitTest --no-daemon --stacktrace
+      - name: Unit tests and lint
+        run: gradle -p android :shared:test testDebugUnitTest lintDebug --no-daemon --stacktrace

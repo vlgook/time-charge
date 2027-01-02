@@ -1,6 +1,8 @@
 package io.github.vlgook.timecharge
 
 import android.content.Context
+import io.github.vlgook.timecharge.shared.Charge
+import io.github.vlgook.timecharge.shared.Levels
 
 /** Останній відомий заряд годинника і вигляд віджета. */
 object Store {

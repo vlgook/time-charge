@@ -9,16 +9,30 @@ import android.content.Context
 
 /** Страховка раз на 15 хвилин: якщо прошивка скасувала будильник, завдання оновить віджет і поставить його знову. */
 class RefreshJob : JobService() {
+    @Volatile private var stopped = false
+    @Volatile private var worker: Thread? = null
+
     override fun onStartJob(params: JobParameters): Boolean {
+        stopped = false
         TimeChargeWidget.background(this)
         val app = applicationContext
-        Thread {
-            try { WatchLink.ask(app) } finally { jobFinished(params, false) }
-        }.start()
+        worker = Thread {
+            try {
+                WatchLink.ask(app)
+            } finally {
+                worker = null
+                if (!stopped) jobFinished(params, false)
+            }
+        }.also { it.start() }
         return true
     }
 
-    override fun onStopJob(params: JobParameters): Boolean = false
+    override fun onStopJob(params: JobParameters): Boolean {
+        stopped = true
+        worker?.interrupt()
+        worker = null
+        return false
+    }
 
     companion object {
         private const val ID = 1

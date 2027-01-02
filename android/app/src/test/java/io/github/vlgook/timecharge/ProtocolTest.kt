@@ -1,5 +1,6 @@
 package io.github.vlgook.timecharge
 
+import io.github.vlgook.timecharge.shared.Charge
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

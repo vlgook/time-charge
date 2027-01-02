@@ -1,7 +1,7 @@
 package io.github.vlgook.timecharge
 
-import android.app.Activity
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -19,13 +19,17 @@ import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.Switch
 import android.widget.TextView
+import io.github.vlgook.timecharge.shared.Charge
 import java.util.Date
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : Activity() {
     private val ui = Handler(Looper.getMainLooper())
     private val loop = object : Runnable {
-        override fun run() { show(); ui.postDelayed(this, 1000) }
+        override fun run() { if (active) { show(); ui.postDelayed(this, 1000) } }
     }
+    private val asking = AtomicBoolean(false)
+    @Volatile private var active = false
     private var nodes = -1
 
     override fun onCreate(b: Bundle?) {
@@ -37,10 +41,14 @@ class MainActivity : Activity() {
             val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(bars, bars)
         }
-        findViewById<Button>(R.id.add).setOnClickListener {
-            val m = AppWidgetManager.getInstance(this)
-            if (m.isRequestPinAppWidgetSupported)
-                m.requestPinAppWidget(ComponentName(this, TimeChargeWidget::class.java), null, null)
+        val addBtn = findViewById<Button>(R.id.add)
+        val mgr = AppWidgetManager.getInstance(this)
+        if (!mgr.isRequestPinAppWidgetSupported) {
+            addBtn.visibility = View.GONE
+        } else {
+            addBtn.setOnClickListener {
+                mgr.requestPinAppWidget(ComponentName(this, TimeChargeWidget::class.java), null, null)
+            }
         }
         findViewById<Switch>(R.id.clear).apply {
             isChecked = Store.clear(this@MainActivity)
@@ -53,15 +61,25 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.battery).setOnClickListener { askBattery() }
         findViewById<Button>(R.id.autostart).setOnClickListener { openAutostart() }
         findViewById<TextView>(R.id.author).setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.linkedin.com/in/vladimirguk/")))
+            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.linkedin.com/in/vladimirguk/")))
         }
     }
 
-    override fun onResume() { super.onResume(); ask(); ui.post(loop) }
-    override fun onPause() { ui.removeCallbacks(loop); super.onPause() }
+    override fun onResume() {
+        super.onResume()
+        active = true
+        ask()
+        ui.post(loop)
+    }
+
+    override fun onPause() {
+        active = false
+        ui.removeCallbacksAndMessages(null)
+        super.onPause()
+    }
 
     private fun open(vararg intents: Intent) {
-        for (i in intents) try { startActivity(i); return } catch (e: Exception) { /* пробуємо наступний екран */ }
+        for (i in intents) try { startActivity(i); return } catch (_: Exception) { /* пробуємо наступний екран */ }
     }
 
     private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
@@ -78,7 +96,16 @@ class MainActivity : Activity() {
     private fun ask() {
         TimeChargeWidget.schedule(this)
         TimeChargeWidget.render(this)
-        Thread { val n = WatchLink.ask(applicationContext); ui.post { nodes = n; show() } }.start()
+        if (!asking.compareAndSet(false, true)) return
+        val app = applicationContext
+        Thread {
+            val n = try { WatchLink.ask(app) } finally { asking.set(false) }
+            ui.post {
+                if (!active) return@post
+                nodes = n
+                show()
+            }
+        }.start()
     }
 
     private fun show() {
