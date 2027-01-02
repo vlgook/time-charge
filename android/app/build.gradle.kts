@@ -1,3 +1,4 @@
+import java.io.File
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,8 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Підпис релізу: ключ android/release.p12, пароль – із секрету TIMECHARGE_KEY_PASS у GitHub Actions
-val keyFile = rootProject.file("release.p12")
+// Підпис релізу: шлях із TIMECHARGE_KEY_FILE (у CI декодується з TIMECHARGE_KEYSTORE_B64)
+// або локальний android/release.p12; пароль – із секрету TIMECHARGE_KEY_PASS
+val keyFile = System.getenv("TIMECHARGE_KEY_FILE")?.takeIf { it.isNotEmpty() }?.let(::File)
+    ?: rootProject.file("release.p12")
 val keyPass: String? = System.getenv("TIMECHARGE_KEY_PASS")
 val appVersion: String by rootProject.extra
 val appVersionCode: Int by rootProject.extra

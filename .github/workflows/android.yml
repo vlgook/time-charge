@@ -34,16 +34,27 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
-      # Ключ підпису android/release.p12 зашифровано паролем із секрету TIMECHARGE_KEY_PASS.
+      # Ключ підпису зберігається в секреті TIMECHARGE_KEYSTORE_B64 (base64 PKCS12), пароль – у TIMECHARGE_KEY_PASS.
       # Без ключа чи секрету (і в pull request) збирається лише перевірочна збірка з тимчасовим ключем, реліз не публікується.
       # versionCode Gradle рахує з android/VERSION (1.4.0 → 10400), тут він лише перевіряється.
       - name: Build APK
         id: apk
         env:
+          TIMECHARGE_KEYSTORE_B64: ${{ github.event_name != 'pull_request' && secrets.TIMECHARGE_KEYSTORE_B64 || '' }}
           TIMECHARGE_KEY_PASS: ${{ github.event_name != 'pull_request' && secrets.TIMECHARGE_KEY_PASS || '' }}
         run: |
           set -o pipefail
-          [ -f android/release.p12 ] || echo "::warning::android/release.p12 not found – APK is signed with a temporary key"
+          KEY_PATH=""
+          cleanup() { [ -n "$KEY_PATH" ] && rm -f "$KEY_PATH"; }
+          trap cleanup EXIT
+          if [ -n "$TIMECHARGE_KEYSTORE_B64" ]; then
+            KEY_PATH="$RUNNER_TEMP/release.p12"
+            printf '%s' "$TIMECHARGE_KEYSTORE_B64" | tr -d '\r\n' | base64 -d > "$KEY_PATH"
+            chmod 600 "$KEY_PATH"
+            export TIMECHARGE_KEY_FILE="$KEY_PATH"
+          else
+            echo "::warning::TIMECHARGE_KEYSTORE_B64 not set – APK is signed with a temporary key"
+          fi
           gradle -p android :shared:test testReleaseUnitTest assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
           cp android/app/build/outputs/apk/release/app-release.apk Time-Charge-Phone.apk
           cp android/wear/build/outputs/apk/release/wear-release.apk Time-Charge-Watch.apk
